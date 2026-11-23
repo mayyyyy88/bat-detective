@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light"><title>Bat Detective</title>
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1d1d1b;--soft:#77766f;--faint:#b9b8b1;--line:#ebeae4;--chip:#f1f0eb;--good:#1f8a52;--goodbg:#e9f7ef;--bad:#d4541c;--badbg:#fdeee6;--ours:#6556e0;--oursbg:#f2f0ff;--base:#8a8984}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center;padding:40px 18px 60px}
+main{width:100%;max-width:620px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.brand{font-weight:800;font-size:22px;letter-spacing:-.01em}
+.seg{display:inline-flex;background:var(--chip);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--soft);font:inherit;font-size:14px;padding:6px 14px;border-radius:999px;cursor:pointer}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.1);font-weight:600}
+.card{background:var(--card);border-radius:24px;padding:26px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 30px rgba(0,0,0,.06)}
+h1{font-size:30px;line-height:1.15;margin:0 0 10px;letter-spacing:-.02em}
+.lead{color:var(--soft);margin:0 0 22px}
+.big{font:inherit;font-size:17px;font-weight:700;border:0;border-radius:999px;padding:13px 26px;background:var(--ours);color:#fff;cursor:pointer}
+.big:hover{filter:brightness(1.07)}.big.ghost{background:var(--chip);color:var(--ink)}
+.kline{display:flex;align-items:center;gap:12px;margin:4px 0 14px;font-weight:600}
+.step{display:inline-flex;align-items:center;background:var(--chip);border-radius:999px}
+.step button{width:36px;height:36px;border:0;background:transparent;font-size:20px;cursor:pointer;color:var(--ink)}
+.step b{min-width:28px;text-align:center;font-size:18px}
+.gal{display:grid;gap:8px;margin-bottom:22px}
+.grow{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:10px}
+.grow span{font-size:13.5px;font-style:italic;color:var(--soft)}
+.ths{display:flex;gap:4px;overflow:hidden}
+.ths img{width:34px;height:34px;border-radius:7px;object-fit:cover;flex:none}
+.score{display:flex;gap:8px;margin-bottom:16px}
+.pl{flex:1;background:var(--card);border-radius:16px;padding:10px 12px;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.pl small{display:block;color:var(--soft);font-size:12.5px}.pl b{font-size:24px}
+.pl.ours b{color:var(--ours)}.pl.bump{animation:bump .5s}
+@keyframes bump{40%{transform:scale(1.12)}}
+.rnd{color:var(--soft);font-size:14px;margin-bottom:10px;display:flex;justify-content:space-between}
+.media{position:relative;margin-bottom:16px}
+.media img{width:100%;height:280px;object-fit:contain;border-radius:16px;background:var(--chip);display:block}
+.media canvas{width:100%;height:150px;border-radius:16px;display:block}
+.play{position:absolute;left:12px;bottom:12px;height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--ours);color:#fff;font-weight:700;cursor:pointer}
+.q{font-weight:700;font-size:19px;margin:0 0 12px}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.opt{display:flex;flex-direction:column;align-items:center;gap:6px;border:2px solid var(--line);background:var(--card);border-radius:16px;padding:8px 6px;cursor:pointer;font:inherit;font-size:13px;font-style:italic;color:var(--ink);transition:transform .1s,border-color .15s}
+.opt:hover{border-color:var(--ours);transform:translateY(-1px)}
+.opt img{width:56px;height:56px;border-radius:12px;object-fit:cover}
+.opt.newb{grid-column:1/-1;flex-direction:row;justify-content:center;font-style:normal;font-weight:700;font-size:15px;padding:12px}
+.opt.pick{border-color:var(--ink)}.opt:disabled{cursor:default;transform:none}
+.opt.right{border-color:var(--good);background:var(--goodbg)}
+.rev{margin-top:16px;border-top:1px solid var(--line);padding-top:14px;display:none}
+.rev.on{display:block}
+.truth{font-size:17px;margin-bottom:10px}.truth .tag{font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:#ffe9dc;color:#b3470f;margin-left:6px;font-style:normal}
+.who{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;margin:4px -4px;font-size:16px}
+.who.ok{background:var(--goodbg)}.who.no{background:var(--badbg)}
+.who .n{font-weight:600}.who .n small{font-weight:400;color:var(--soft);margin-left:6px;font-size:12.5px}
+.who .a{font-weight:600}
+.next{margin-top:14px;text-align:right}
+.end{text-align:center}
+.end .em{font-size:54px;margin:4px 0}
+.fin{display:flex;gap:10px;justify-content:center;margin:18px 0 22px}
+.fin div{background:var(--chip);border-radius:16px;padding:12px 18px;min-width:110px}.fin b{display:block;font-size:30px}.fin .ours{background:var(--oursbg);color:var(--ours)}
+.note{color:var(--faint);font-size:13px;text-align:center;margin-top:22px}
+.qs{display:grid;gap:10px;margin:0 0 16px}
+.qq{display:flex;gap:12px;align-items:flex-start;background:var(--chip);border-radius:16px;padding:12px 14px}
+.qq .num{width:26px;height:26px;border-radius:50%;background:var(--ours);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.qq b{display:block;font-size:16px}.qq small{color:var(--soft);font-size:14px}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin:0 0 20px;text-align:center}
+.vs div{border:2px solid var(--line);border-radius:16px;padding:10px}.vs div.o{border-color:var(--ours);background:var(--oursbg)}
+.vs b{display:block}.vs .o b{color:var(--ours)}.vs small{color:var(--soft);font-size:12.5px;line-height:1.3;display:block}.vs span{color:var(--faint);font-weight:700}
+.tip{margin-top:12px;background:#fff8e6;border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.45}
+.what{text-align:left;background:var(--chip);border-radius:16px;padding:14px 16px;margin-top:6px;display:grid;gap:6px;font-size:15px;color:var(--ink)}
+.what b:first-child{font-size:16px}
+.up{color:var(--soft);font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.hide{display:none}
+.cred{position:fixed;inset:0;background:rgba(20,20,18,.35);display:flex;justify-content:center;align-items:flex-start;padding:40px 16px;z-index:9;overflow:auto}
+.cred.hide{display:none}
+.credbox{background:#fff;border-radius:20px;max-width:640px;width:100%;padding:22px;position:relative;font-size:13.5px}
+.credbox h3{margin:0 0 6px}.credbox h4{margin:14px 0 4px}.credbox p{color:var(--soft);margin:0 0 6px}
+.credbox ul{margin:0;padding-left:18px;color:var(--soft)}.credbox li{margin:2px 0}.credbox a{color:var(--ours)}
+.credbox .x{position:absolute;right:14px;top:12px;border:0;background:var(--chip);border-radius:50%;width:32px;height:32px;cursor:pointer}
+</style></head>
+<body><main style="display:none">
+<div class="top"><div class="brand">🦇 Bat Detective</div><div class="seg" id="sMod"></div></div>
+
+<!-- intro -->
+<section id="intro" class="card">
+  <h1>Can you beat the AI?</h1>
+  <p class="lead">This game is our project in two questions:</p>
+  <div class="qs">
+    <div class="qq"><span class="num">1</span><div><b>Can an AI learn a bat species from only a few examples?</b><small>Rare bats have very few recordings and photos. So our AI only got the handful you see below.</small></div></div>
+    <div class="qq"><span class="num">2</span><div><b>Can it say “I don’t know” when a bat is a new species?</b><small>We hid 2 species from the AI. Today’s tools always guess one of the species they know, even when they are wrong.</small></div></div>
+  </div>
+  <div class="vs"><div><b>Baseline AI</b><small>Bat2Web, the CNN used for UAE bats today</small></div><span>vs</span><div class="o"><b>Our AI</b><small>our method: pretrained features + few examples + “unknown bat” alarm</small></div></div>
+  <div class="kline">Our AI learned from <span class="step"><button id="kMinus">−</button><b id="kVal"></b><button id="kPlus">+</button></span> <span id="kWord"></span> of each bat:</div>
+  <div class="gal" id="gal"></div>
+  <button class="big" id="start">Play 6 rounds ▶</button>
+  <div style="margin-top:16px"><label class="up">or test your own photo / sound<input id="file" type="file" accept=".wav,audio/wav,image/*" hidden></label></div>
+</section>
+
+<!-- game -->
+<section id="game" class="hide">
+  <div class="score"><div class="pl" id="sYou"><small>You</small><b>0</b></div><div class="pl" id="sBase"><small>Baseline AI</small><b>0</b></div><div class="pl ours" id="sOurs"><small>Our AI</small><b>0</b></div></div>
+  <div class="card">
+    <div class="rnd"><span id="rndTxt"></span><span id="kTxt"></span></div>
+    <div class="media" id="media"></div>
+    <p class="q" id="qTxt">Which bat is this?</p>
+    <div class="opts" id="opts"></div>
+    <div class="rev" id="rev">
+      <div class="truth" id="truth"></div>
+      <div class="who" id="wYou"></div><div class="who" id="wBase"></div><div class="who" id="wOurs"></div>
+      <div class="tip" id="tip"></div>
+      <div class="next"><button class="big" id="next">Next bat →</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- end -->
+<section id="end" class="card end hide">
+  <div class="em" id="endEm"></div><h1 id="endTitle"></h1><p class="lead" id="endTxt"></p>
+  <div class="fin" id="fin"></div>
+  <button class="big" id="again">Play again</button> <button class="big ghost" id="back">Change examples</button>
+</section>
+<p class="note">Both AIs run live in this page · Baseline = Bat2Web-style CNN · Our AI = EfficientNet + prototypes + “unknown bat” alarm · Group 7 · CSBP441<br><a href="#" id="credLink" class="up">Photo &amp; sound credits</a></p>
+<div id="cred" class="cred hide"><div class="credbox"><button class="x" id="credX">✕</button><h3>Photo &amp; sound credits</h3>
+<p>Bat photos: iNaturalist observers. Bat calls: ChirosetEurope (recordings from xeno-canto and iNaturalist). All under Creative Commons licences (CC0, CC BY, CC BY-SA, CC BY-NC, CC BY-NC-SA), used here for non-commercial teaching. Thumbnails are cropped and resized.</p><div id="credList"></div></div></div>
+</main>
+<div id="loading" style="text-align:center;color:#77766f;padding:80px 0;font:17px system-ui,sans-serif">🦇 Loading the bat models…</div>
+<script src="engine.js"></script>
+<script>
+(async () => {
+  try {
+    const get = (f) => fetch(f).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
+    const [m, g, sp, sa] = await Promise.all([get('data/models.json'), get('data/gallery.json'), get('data/samples_photo.json'), get('data/samples_audio.json')]);
+    m.samples = { photo: sp, audio: sa }; window.__M = m; window.__G = g;
+    document.getElementById('loading').remove(); document.querySelector('main').style.display = '';
+    const s = document.createElement('script'); s.src = 'app.js'; document.body.appendChild(s);
+  } catch (e) { document.getElementById('loading').textContent = 'Could not load the bat models. Please reload the page.'; }
+})();
+</script></body></html>
