@@ -121,8 +121,8 @@ h1{font-size:30px;line-height:1.15;margin:0 0 10px;letter-spacing:-.02em}
 <p>Bat photos: iNaturalist observers. Bat calls: ChirosetEurope (recordings from xeno-canto and iNaturalist). All under Creative Commons licences (CC0, CC BY, CC BY-SA, CC BY-NC, CC BY-NC-SA), used here for non-commercial teaching. Thumbnails are cropped and resized.</p><div id="credList"></div></div></div>
 </main>
 <div id="loading" style="text-align:center;color:#77766f;padding:80px 0;font:17px system-ui,sans-serif">🦇 Loading the bat models…</div>
-<script src="engine.js"></script>
-<script src="effnet.js"></script>
+<script src="engine.js?v=4"></script>
+<script src="effnet.js?v=4"></script>
 <script>
 (async () => {
   try {
@@ -130,7 +130,7 @@ h1{font-size:30px;line-height:1.15;margin:0 0 10px;letter-spacing:-.02em}
     const [m, g, sp, sa] = await Promise.all([get('data/models.json'), get('data/gallery.json'), get('data/samples_photo.json'), get('data/samples_audio.json')]);
     m.samples = { photo: sp, audio: sa }; window.__M = m; window.__G = g;
     document.getElementById('loading').remove(); document.querySelector('main').style.display = '';
-    const s = document.createElement('script'); s.src = 'app.js'; document.body.appendChild(s);
+    const s = document.createElement('script'); s.src = 'app.js?v=4'; document.body.appendChild(s);
   } catch (e) { document.getElementById('loading').textContent = 'Could not load the bat models. Please reload the page.'; }
 })();
 </script></body></html>
