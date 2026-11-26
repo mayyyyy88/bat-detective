@@ -35,6 +35,7 @@ function drawSpec(db, canvas) {
   canvas.width = 1024; canvas.height = 260; canvas.getContext('2d').drawImage(tmp, 0, 0, 1024, 260);
 }
 // run both AIs on a sound / photo
+const UNSURE = {"photo|1":[1.235,0.2591],"photo|5":[0.9874,0.3807],"photo|10":[0.9379,0.4642],"photo|20":[0.8939,0.4951],"audio|1":[0.5838,0.2212],"audio|5":[0.4601,0.4091],"audio|10":[0.4116,0.3752],"audio|20":[0.3883,0.4336]};
 async function analyse(bytes, onWait) {
   const isWav = String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF', hash = await sha(bytes), mod = isWav ? 'audio' : 'photo';
   let im = null;
@@ -43,7 +44,9 @@ async function analyse(bytes, onWait) {
   let e = emb && emb.modality === mod ? emb.e : null, live = false;
   if (!e && !isWav) { if (onWait) await onWait(); e = await Effnet.embed(im.rgba, im.w, im.h, Engine.pilResize); live = true; }
   const base = Engine.runA(md.A, inp.cnn), ours = e ? Engine.runC(md.C, e) : null;
-  return { isWav, mod, inp, hash, live, base: SP[base.pred], ours: ours ? (ours.flagDist ? 'NEW' : SP[ours.pred]) : null, closest: ours ? SP[ours.pred] : null };
+  // uploads only: a middle answer "uncertain" (thresholds = median distance / confidence of KNOWN validation bats, no unknown data used)
+  const u = UNSURE[`${mod}|${S.k}`], upl = !ours ? null : ours.flagDist ? 'NEW' : (ours.dist > u[0] || ours.conf < u[1]) ? 'UNSURE' : SP[ours.pred];
+  return { isWav, mod, inp, hash, live, base: SP[base.pred], ours: ours ? (ours.flagDist ? 'NEW' : SP[ours.pred]) : null, upl, closest: ours ? SP[ours.pred] : null };
 }
 function toB64(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
 function sniff(bytes) { return bytes[0] === 0x89 ? 'image/png' : bytes[0] === 0x47 ? 'image/gif' : bytes[0] === 0x52 && bytes[8] === 0x57 && bytes[9] === 0x45 ? 'image/webp' : 'image/jpeg'; }
@@ -131,10 +134,10 @@ $('file').onchange = async (e) => {
   view('game'); $('rndTxt').textContent = 'Your own ' + (r.isWav ? 'sound' : 'photo'); $('kTxt').textContent = `AI learned from ${S.k} per species`;
   showMedia(bytes, r); $('opts').innerHTML = ''; $('qTxt').textContent = 'What do the AIs say?';
   const t = M.truth[r.hash]; $('truth').innerHTML = t ? `Answer key: <i><b>${t[0]}</b></i>${t[1] === true ? '<span class="tag">NEW species</span>' : ''}` : r.live ? 'Not from our dataset, so there is no answer key. Our AI ran EfficientNet live on this photo.' : '';
-  const say = (x, close) => x === null ? '<span style="color:var(--faint);font-weight:400">only for dataset sounds</span>' : x === 'NEW' ? '🤷 “I don’t know this one”' + (close ? `<br><span style="color:var(--faint);font-weight:400;font-size:.8em">closest: <i>${close}</i></span>` : '') : `<i>${x}</i>`;
+  const say = (x, close) => x === null ? '<span style="color:var(--faint);font-weight:400">only for dataset sounds</span>' : x === 'UNSURE' ? '🤔 “Uncertain”' + (close ? `<br><span style="color:var(--faint);font-weight:400;font-size:.8em">maybe <i>${close}</i></span>` : '') : x === 'NEW' ? '🤷 “I don’t know this one”' + (close ? `<br><span style="color:var(--faint);font-weight:400;font-size:.8em">closest: <i>${close}</i></span>` : '') : `<i>${x}</i>`;
   $('wYou').className = 'hide';
   $('wBase').className = 'who'; $('wBase').innerHTML = `<span class="n">Baseline AI</span><span class="a">${say(r.base)}</span>`;
-  $('wOurs').className = 'who'; $('wOurs').innerHTML = `<span class="n">Our AI</span><span class="a">${say(r.ours, r.closest)}</span>`;
+  $('wOurs').className = 'who'; $('wOurs').innerHTML = `<span class="n">Our AI</span><span class="a">${say(r.upl, r.closest)}</span>`;
   $('next').textContent = 'Back'; $('next').onclick = () => { $('next').onclick = () => { if (++S.i < S.deck.length) round(); else finish(); }; view('intro'); };
   $('rev').classList.add('on');
 };
