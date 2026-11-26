@@ -35,12 +35,15 @@ function drawSpec(db, canvas) {
   canvas.width = 1024; canvas.height = 260; canvas.getContext('2d').drawImage(tmp, 0, 0, 1024, 260);
 }
 // run both AIs on a sound / photo
-async function analyse(bytes) {
+async function analyse(bytes, onWait) {
   const isWav = String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF', hash = await sha(bytes), mod = isWav ? 'audio' : 'photo';
-  const inp = isWav ? Engine.audioInputs(Engine.parseWav(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length))) : await decodePhoto(bytes).then((im) => Engine.photoInputs(im.rgba, im.w, im.h));
+  let im = null;
+  const inp = isWav ? Engine.audioInputs(Engine.parseWav(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length))) : (im = await decodePhoto(bytes), Engine.photoInputs(im.rgba, im.w, im.h));
   const md = M.models[`${mod}|${S.k}`], emb = Engine.embedding(M, hash);
-  const base = Engine.runA(md.A, inp.cnn), ours = emb && emb.modality === mod ? Engine.runC(md.C, emb.e) : null;
-  return { isWav, mod, inp, hash, base: SP[base.pred], ours: ours ? (ours.flagDist ? 'NEW' : SP[ours.pred]) : null };
+  let e = emb && emb.modality === mod ? emb.e : null, live = false;
+  if (!e && !isWav) { if (onWait) await onWait(); e = await Effnet.embed(im.rgba, im.w, im.h, Engine.pilResize); live = true; }
+  const base = Engine.runA(md.A, inp.cnn), ours = e ? Engine.runC(md.C, e) : null;
+  return { isWav, mod, inp, hash, live, base: SP[base.pred], ours: ours ? (ours.flagDist ? 'NEW' : SP[ours.pred]) : null, closest: ours ? SP[ours.pred] : null };
 }
 function toB64(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
 function sniff(bytes) { return bytes[0] === 0x89 ? 'image/png' : bytes[0] === 0x47 ? 'image/gif' : bytes[0] === 0x52 && bytes[8] === 0x57 && bytes[9] === 0x45 ? 'image/webp' : 'image/jpeg'; }
@@ -119,15 +122,19 @@ $('start').onclick = start; $('again').onclick = start; $('back').onclick = () =
 $('file').onchange = async (e) => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   const bytes = new Uint8Array(await f.arrayBuffer());
-  let r; try { r = await analyse(bytes); } catch (_) { alert('Please choose a .wav sound or a photo.'); return; }
+  const toast = document.createElement('div'); toast.textContent = '🦇 Our AI is looking at your photo…';
+  toast.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#1f1d2b;color:#fff;padding:12px 20px;border-radius:999px;font:15px system-ui,sans-serif;z-index:99;display:none';
+  document.body.appendChild(toast);
+  let r; try { r = await analyse(bytes, async () => { toast.style.display = ''; await new Promise((ok) => setTimeout(ok, 60)); }); } catch (_) { toast.remove(); alert('Please choose a .wav sound or a photo.'); return; }
+  toast.remove();
   if (r.mod !== S.mod) { S.mod = r.mod; modSeg(); gallery(); }
   view('game'); $('rndTxt').textContent = 'Your own ' + (r.isWav ? 'sound' : 'photo'); $('kTxt').textContent = `AI learned from ${S.k} per species`;
   showMedia(bytes, r); $('opts').innerHTML = ''; $('qTxt').textContent = 'What do the AIs say?';
-  const t = M.truth[r.hash]; $('truth').innerHTML = t ? `Answer key: <i><b>${t[0]}</b></i>${t[1] === true ? '<span class="tag">NEW species</span>' : ''}` : '';
-  const say = (x) => x === null ? '<span style="color:var(--faint);font-weight:400">only for dataset files</span>' : x === 'NEW' ? '🤷 “I don’t know this one”' : `<i>${x}</i>`;
+  const t = M.truth[r.hash]; $('truth').innerHTML = t ? `Answer key: <i><b>${t[0]}</b></i>${t[1] === true ? '<span class="tag">NEW species</span>' : ''}` : r.live ? 'Not from our dataset, so there is no answer key. Our AI ran EfficientNet live on this photo.' : '';
+  const say = (x, close) => x === null ? '<span style="color:var(--faint);font-weight:400">only for dataset sounds</span>' : x === 'NEW' ? '🤷 “I don’t know this one”' + (close ? `<br><span style="color:var(--faint);font-weight:400;font-size:.8em">closest: <i>${close}</i></span>` : '') : `<i>${x}</i>`;
   $('wYou').className = 'hide';
   $('wBase').className = 'who'; $('wBase').innerHTML = `<span class="n">Baseline AI</span><span class="a">${say(r.base)}</span>`;
-  $('wOurs').className = 'who'; $('wOurs').innerHTML = `<span class="n">Our AI</span><span class="a">${say(r.ours)}</span>`;
+  $('wOurs').className = 'who'; $('wOurs').innerHTML = `<span class="n">Our AI</span><span class="a">${say(r.ours, r.closest)}</span>`;
   $('next').textContent = 'Back'; $('next').onclick = () => { $('next').onclick = () => { if (++S.i < S.deck.length) round(); else finish(); }; view('intro'); };
   $('rev').classList.add('on');
 };
@@ -140,3 +147,5 @@ $('credLink').onclick = (e) => { e.preventDefault();
 $('credX').onclick = () => $('cred').classList.add('hide');
 $('cred').onclick = (e) => { if (e.target.id === 'cred') $('cred').classList.add('hide'); };
 modSeg(); gallery();
+
+setTimeout(() => { Effnet.load().catch(() => {}); }, 4000);

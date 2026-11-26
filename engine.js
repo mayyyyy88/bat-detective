@@ -246,6 +246,6 @@ const Engine = (() => {
     return M;
   }
   function embedding(M, hash) { const r = M.emb_index[hash]; if (!r) return null; const d = M.emb_dim; return { modality: r[0], e: M.emb.subarray(r[1] * d, r[1] * d + d) }; }
-  return { parseWav, audioInputs, photoInputs, runA, runB, runC, prepare, embedding, b64f32 };
+  return { parseWav, audioInputs, photoInputs, runA, runB, runC, prepare, embedding, b64f32, pilResize };
 })();
 
